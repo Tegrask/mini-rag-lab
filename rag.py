@@ -113,7 +113,9 @@ def answer(question: str, search_fn, method: str, expected_docs: list[str]) -> d
         }, ensure_ascii=False))
 
         return {"antwort": text, "gefunden": retrieved, "suche_korrekt": hit_ok,
-                "ranking": ranking}
+                "ranking": ranking, "kontext": context,
+                # ID des Traces in Phoenix: daran hängen wir später die Bewertungen.
+                "span_id": format(root.get_span_context().span_id, "016x")}
 
 
 def check_answer(text: str, test: dict) -> tuple[bool, str]:

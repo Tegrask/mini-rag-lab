@@ -13,3 +13,6 @@ wheels/
 
 # Embedding-Cache (wird automatisch neu berechnet)
 embeddings_cache.json
+
+# Ergebnisse einzelner Läufe
+eval_ergebnisse.csv

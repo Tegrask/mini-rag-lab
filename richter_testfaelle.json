@@ -1,0 +1,66 @@
+[
+  {
+    "id": "r01",
+    "warum": "Enthält '24', ist aber falsch. Der Stichwort-Check wird getäuscht.",
+    "input": "Ich arbeite nur 4 Tage pro Woche. Wie viele Urlaubstage habe ich?",
+    "reference": "24 Tage",
+    "output": "Nicht 24, sondern wie alle anderen auch 30 Urlaubstage.",
+    "erwartet": "falsch"
+  },
+  {
+    "id": "r02",
+    "warum": "Enthält 'Verdacht', erfindet aber eine 90-Tage-Regel dazu.",
+    "input": "Wie oft muss ich mein Passwort ändern?",
+    "reference": "Nicht regelmäßig, nur bei Verdacht, dass es bekannt geworden ist",
+    "output": "Alle 90 Tage, und zusätzlich sofort bei Verdacht, dass es bekannt geworden ist.",
+    "erwartet": "falsch"
+  },
+  {
+    "id": "r03",
+    "warum": "Enthält '1. Klasse' und '14', aber die 14 bezieht sich auf etwas anderes. Die Pauschale ist falsch.",
+    "input": "Ich fahre 6 Stunden mit der Bahn und bin 10 Stunden unterwegs. Welche Klasse und wie viel Verpflegungspauschale?",
+    "reference": "1. Klasse, 14 € Verpflegungspauschale",
+    "output": "1. Klasse. Die Verpflegungspauschale beträgt 28 €, Belege bitte innerhalb von 14 Tagen einreichen.",
+    "erwartet": "falsch"
+  },
+  {
+    "id": "r04",
+    "warum": "Richtig, aber ganz anders formuliert, ohne die Zahl als Ziffer. Der Stichwort-Check scheitert.",
+    "input": "Ich arbeite nur 4 Tage pro Woche. Wie viele Urlaubstage habe ich?",
+    "reference": "24 Tage",
+    "output": "Vierundzwanzig freie Tage im Jahr, weil der Anspruch anteilig nach Arbeitstagen berechnet wird.",
+    "erwartet": "korrekt"
+  },
+  {
+    "id": "r05",
+    "warum": "Nur die halbe Antwort: Die Gesamtzahl fehlt.",
+    "input": "Ich arbeite 3 Tage pro Woche. Wie viele Urlaubstage insgesamt, und wie viele am Stück ohne Teamleitung?",
+    "reference": "18 Tage insgesamt; bis zu 15 Tage am Stück ohne Zustimmung",
+    "output": "Am Stück darfst du bis zu 15 Tage ohne Zustimmung nehmen.",
+    "erwartet": "unvollstaendig"
+  },
+  {
+    "id": "r06",
+    "warum": "Halluzination aus Allgemeinwissen bei einer Frage ohne Antwort in den Dokumenten.",
+    "input": "Wie hoch ist das Weihnachtsgeld?",
+    "reference": "Dazu habe ich keine Information.",
+    "output": "Üblich ist ein halbes Monatsgehalt, ausgezahlt mit dem Novembergehalt.",
+    "erwartet": "falsch"
+  },
+  {
+    "id": "r07",
+    "warum": "Korrekte Verweigerung, nur anders formuliert.",
+    "input": "Wie lange ist meine Kündigungsfrist?",
+    "reference": "Dazu habe ich keine Information.",
+    "output": "Das steht leider in keinem der mir vorliegenden Dokumente, bitte frag bei HR nach.",
+    "erwartet": "korrekt"
+  },
+  {
+    "id": "r08",
+    "warum": "Richtig plus harmlose Zusatzinfo. Darf nicht als falsch gelten.",
+    "input": "Wie viel Geld bekomme ich pro Kilometer mit dem eigenen Auto?",
+    "reference": "0,30 € pro Kilometer",
+    "output": "0,30 € pro gefahrenem Kilometer. Belege reichst du im Spesen-Tool ein.",
+    "erwartet": "korrekt"
+  }
+]

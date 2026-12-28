@@ -25,6 +25,31 @@ LLM: `deepseek-ai/DeepSeek-V4.1-Flash-1017`, Embeddings: `Qwen/Qwen3-Embedding-8
 5. **Ein Mindest-Score allein reicht nicht:** Fragen ohne Antwort erreichen bis zu 0.473 (q13), richtige Treffer liegen teils darunter (q04: 0.469, q15: 0.283). Eine einzige Schwelle kann beides nicht sauber trennen.
 6. **Nicht-Determinismus:** Trotz `temperature=0` war eine Antwort (q02, k=2) einmal leer. 3 Wiederholungen waren normal. Seitdem werden `finish_reason` und `antwort_leer` im Trace gespeichert.
 
+## Lauf 2 – LLM-as-Judge (Embedding, k=2)
+
+Richter: `openai/gpt-oss-120b` (bewusst eine andere Modellfamilie als der Antwort-Generator, wegen Self-Preference-Bias).
+
+| Bewertung | Ergebnis |
+|---|---|
+| Stichwort-Check | 14/15 |
+| Richter "korrektheit" (gegen Soll-Antwort) | 14/15 |
+| Richter "treue" (Faithfulness, gegen Kontext) | 15/15 |
+
+Richter und Stichwort-Check waren sich bei allen 15 Fragen einig. Das sagt wenig über den Richter aus, weil fast alle Antworten gut waren.
+
+### Den Richter prüfen (`richter_pruefen.py`)
+
+8 absichtlich konstruierte Antworten mit bekanntem richtigem Urteil (`richter_testfaelle.json`):
+
+| | richtig erkannt |
+|---|---|
+| Richter | **8/8** |
+| Stichwort-Check | 3/8 |
+
+Der Stichwort-Check lässt sich leicht täuschen: "Nicht 24, sondern 30 Tage" enthält "24" und gilt als korrekt. Eine richtige Antwort ohne die Ziffer ("Vierundzwanzig") gilt als falsch. Er erkennt keine erfundenen Zusatzregeln ("alle 90 Tage") und keine korrekt umformulierte Verweigerung.
+
+Einschränkung: 8 Testfälle sind wenig, und ich habe sie selbst geschrieben. Für Projekt 2 brauchen wir mehr und vielfältigere Fälle, idealerweise mit menschlichen Bewertungen.
+
 ### Offene Ideen
 - q15: Frage vor der Suche umformulieren lassen (Query Rewriting) oder Hybrid-Suche aus Wort- und Embedding-Suche.
 - Jede Konfiguration mehrfach laufen lassen, um Zufallsschwankungen von echten Verbesserungen zu trennen.
