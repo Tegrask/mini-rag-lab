@@ -10,3 +10,6 @@ wheels/
 .venv
 
 .env
+
+# Embedding-Cache (wird automatisch neu berechnet)
+embeddings_cache.json

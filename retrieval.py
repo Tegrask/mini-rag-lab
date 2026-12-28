@@ -30,7 +30,7 @@ class Document:
 @dataclass
 class Hit:
     doc: Document
-    score: int
+    score: float  # Wortsuche: Anzahl Treffer (0, 1, 2, ...). Embedding: Ähnlichkeit 0..1
 
 
 def tokenize(text: str) -> list[str]:
@@ -43,11 +43,14 @@ def load_documents() -> list[Document]:
             for p in sorted(DOCS_DIR.glob("*.md"))]
 
 
-def search(question: str, docs: list[Document], top_k: int = 1) -> list[Hit]:
-    """Gibt die top_k Dokumente mit den meisten Wort-Treffern zurück.
+def search(question: str, docs: list[Document], top_k: int = 1) -> tuple[list[Hit], list[Hit]]:
+    """Gibt (top_k Treffer, alle Dokumente sortiert) zurück.
 
-    Liefert IMMER top_k Ergebnisse, auch mit Score 0. So verhalten sich viele
-    naive Systeme in der Praxis, und genau das macht sie gefährlich.
+    Score = wie oft ein Wort der Frage im Dokument vorkommt (Wiederholungen
+    zählen mehrfach). Es gibt keine Obergrenze und keinen Mindest-Score:
+    Die Suche liefert IMMER top_k Ergebnisse, auch mit Score 0. So verhalten
+    sich viele naive Systeme in der Praxis, und genau das macht sie gefährlich.
+    Bei Gleichstand gewinnt das Dokument, das zuerst geladen wurde (01_ vor 02_).
     """
     q_words = set(tokenize(question))
     hits = []
@@ -56,4 +59,4 @@ def search(question: str, docs: list[Document], top_k: int = 1) -> list[Hit]:
         score = sum(1 for w in doc_words if w in q_words)
         hits.append(Hit(doc=doc, score=score))
     hits.sort(key=lambda h: h.score, reverse=True)
-    return hits[:top_k]
+    return hits[:top_k], hits

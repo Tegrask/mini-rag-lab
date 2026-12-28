@@ -1905,6 +1905,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "arize-phoenix" },
+    { name = "numpy" },
     { name = "openai" },
     { name = "openinference-instrumentation-openai" },
     { name = "python-dotenv" },
@@ -1913,6 +1914,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "arize-phoenix", specifier = ">=23.4.0" },
+    { name = "numpy", specifier = ">=2.5.5" },
     { name = "openai", specifier = ">=3.76.1" },
     { name = "openinference-instrumentation-openai", specifier = ">=0.1.81" },
     { name = "python-dotenv", specifier = ">=1.2.5" },
