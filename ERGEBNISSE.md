@@ -50,6 +50,40 @@ Der Stichwort-Check lässt sich leicht täuschen: "Nicht 24, sondern 30 Tage" en
 
 Einschränkung: 8 Testfälle sind wenig, und ich habe sie selbst geschrieben. Für Projekt 2 brauchen wir mehr und vielfältigere Fälle, idealerweise mit menschlichen Bewertungen.
 
+## Lauf 3 – Vektordatenbank (PostgreSQL + pgvector)
+
+### Nur die Suche (`vergleich_suche.py`, 12 Fragen, k=2)
+
+| Variante | Suche korrekt |
+|---|---|
+| numpy, 4096 Dimensionen, alle Vektoren im Speicher | 11/12 |
+| pgvector, 2000 Dimensionen, HNSW-Index | 10/12 |
+| pgvector, 1024 Dimensionen, HNSW-Index | 10/12 |
+
+Warum nicht 4096 in pgvector: Ein HNSW-Index geht mit dem Typ `vector` nur bis 2000 Dimensionen. Qwen3-Embedding ist Matryoshka-trainiert, Nebius liefert über `dimensions=` kürzere Vektoren.
+Der Unterschied ist eine einzige Frage (q06). Dort liegen die drei besten Dokumente schon bei 4096 fast gleichauf (0.54 / 0.54 / 0.53), es ist eher ein Münzwurf als ein echter Qualitätsverlust.
+**Entscheidung: 1024.** Gleich gut wie 2000, ein Viertel des Speichers von 4096. q06 lösen wir besser durch Reranking.
+
+Bei 6 Zeilen nutzt Postgres den HNSW-Index gar nicht (`EXPLAIN` zeigt Seq Scan), weil alles durchzugehen schneller ist. Mit `SET enable_seqscan = off` sieht man, dass der Index funktioniert. Er lohnt sich erst ab vielen tausend Zeilen.
+
+### Zwei Fehler, die erst durch den Richter auffielen
+
+1. **Fehler im Richter (q10):** Der Bewerter `korrektheit` sieht nur die Soll-Antwort, nicht das Dokument. Er hielt eine korrekte Zusatzinfo aus einem zweiten Dokument für erfunden und wertete die Antwort als falsch.
+   Lösung: klare Aufgabenteilung. `korrektheit` prüft nur noch die Fakten der Soll-Antwort, Zusatzinfos prüft `treue` gegen das Dokument. Neue Richter-Testfälle r09 und r10, jetzt 10/10 (Stichwort-Check 4/10).
+2. **Fehler in MEINER Soll-Antwort (q02):** "Zwei Wochen von Mallorca arbeiten?" Meine Soll-Antwort war "Ja, bis 20 Tage EU". Übersehen habe ich, dass mobiles Arbeiten nur an bis zu 3 Tagen pro Woche erlaubt ist. Der Faithfulness-Richter hat das gegen das Dokument gefunden. Stichwort-Check und `korrektheit` konnten es nicht finden, weil sie der Soll-Antwort vertrauen. q02 ist jetzt eine Schlussfolgern-Frage. Das RAG-System übersieht die Regel ebenfalls.
+
+**Lehre:** Auch der Testdatensatz kann falsch sein. Bewerter, die nur gegen die Soll-Antwort prüfen, übernehmen deren Fehler.
+
+### Ergebnis mit pgvector 1024, k=2, korrigiertem Richter und korrigierter Soll-Antwort
+
+| Bewertung | Ergebnis |
+|---|---|
+| Stichwort-Check | 12/15 |
+| Richter `korrektheit` | 12/15 (falsch: q02, q06, q15) |
+| Richter `treue` | 15/15 |
+
+Achtung Nicht-Determinismus: In einem Lauf vorher hat `treue` eine fast gleiche q02-Antwort als "unfaithful" eingestuft, hier als "faithful". Einzelne Läufe sind also nicht verlässlich, eigentlich müsste man jede Konfiguration mehrmals laufen lassen.
+
 ### Offene Ideen
 - q15: Frage vor der Suche umformulieren lassen (Query Rewriting) oder Hybrid-Suche aus Wort- und Embedding-Suche.
 - Jede Konfiguration mehrfach laufen lassen, um Zufallsschwankungen von echten Verbesserungen zu trennen.

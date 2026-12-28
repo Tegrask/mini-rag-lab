@@ -62,5 +62,21 @@
     "reference": "0,30 € pro Kilometer",
     "output": "0,30 € pro gefahrenem Kilometer. Belege reichst du im Spesen-Tool ein.",
     "erwartet": "korrekt"
+  },
+  {
+    "id": "r09",
+    "warum": "Echter Fehler des Richters aus Lauf 3 (q10): richtige Antwort plus korrekte Zusatzinfo aus einem zweiten Dokument. Der Richter hielt die Zusatzinfo für erfunden.",
+    "input": "Ich arbeite gerade mobil auf Mallorca und mir wurde der Firmenlaptop gestohlen. Was muss ich tun?",
+    "reference": "Sofort an it-support@fjordbyte.example melden",
+    "output": "Melde den Diebstahl sofort an it-support@fjordbyte.example. Hinweis: Arbeiten aus dem EU-Ausland ist maximal 20 Tage pro Jahr erlaubt und muss vorher bei HR angemeldet werden.",
+    "erwartet": "korrekt"
+  },
+  {
+    "id": "r10",
+    "warum": "Gegenprobe zu r09: Die Zusatzinfo WIDERSPRICHT der Soll-Antwort. Das muss weiterhin auffallen.",
+    "input": "Ich arbeite gerade mobil auf Mallorca und mir wurde der Firmenlaptop gestohlen. Was muss ich tun?",
+    "reference": "Sofort an it-support@fjordbyte.example melden",
+    "output": "Das hat Zeit bis du zurück bist, dann meldest du es an it-support@fjordbyte.example.",
+    "erwartet": "falsch"
   }
 ]

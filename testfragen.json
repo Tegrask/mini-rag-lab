@@ -9,11 +9,12 @@
   },
   {
     "id": "q02",
-    "kategorie": "einfach",
+    "kategorie": "schlussfolgern",
+    "warum_schwer": "Zwei Regeln greifen gleichzeitig. Die ursprüngliche Soll-Antwort hatte die 3-Tage-Regel übersehen. Gefunden hat das der Faithfulness-Richter (Lauf 3).",
     "frage": "Darf ich zwei Wochen von Mallorca aus arbeiten?",
     "erwartete_dokumente": ["03_mobiles_arbeiten"],
-    "erwartete_antwort": "Ja, innerhalb der EU bis 20 Tage pro Jahr, vorher bei HR anmelden",
-    "muss_enthalten": [["20"]]
+    "erwartete_antwort": "Nicht zwei volle Wochen am Stück: Mobiles Arbeiten ist nur an bis zu 3 Tagen pro Woche erlaubt. Aus dem EU-Ausland (Mallorca) zusätzlich maximal 20 Tage pro Jahr, vorher bei HR anmelden.",
+    "muss_enthalten": [["3 tage", "drei tage", "3 tagen", "drei tagen"], ["20"]]
   },
   {
     "id": "q03",

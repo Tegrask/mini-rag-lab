@@ -14,7 +14,8 @@ Danach:
 - Wir vergleichen den Richter mit dem Stichwort-Check: Wo sind sie sich uneinig?
   Ein Richter, den man nicht überprüft, ist nur ein weiteres Bauchgefühl.
 
-Start: uv run python eval_judge.py --top-k 2
+Start: uv run python eval_judge.py --suche embedding --top-k 2
+       uv run python eval_judge.py --suche vektordb --top-k 2
 """
 
 import argparse
@@ -26,7 +27,6 @@ import pandas as pd
 
 import rag  # registriert das Tracing für Projekt "mini-rag"
 import retrieval
-from embeddings import EmbeddingSearch
 from openinference.instrumentation import suppress_tracing
 from phoenix.client import Client
 from phoenix.evals import LLM, create_classifier, evaluate_dataframe
@@ -48,7 +48,10 @@ Vergleiche die ANTWORT mit der SOLL-ANTWORT. Die Soll-Antwort ist die Wahrheit.
 
 Regeln:
 - "korrekt": Die Antwort enthält alle wesentlichen Fakten der Soll-Antwort und widerspricht ihr nicht.
-  Andere Formulierung ist in Ordnung. Zusätzliche, nicht widersprechende Details sind in Ordnung.
+  Andere Formulierung ist in Ordnung.
+- Zusätzliche Informationen, die über die Soll-Antwort hinausgehen, bewertest du NICHT.
+  Du kennst die Firmendokumente nicht und kannst sie nicht prüfen. Das übernimmt ein anderer
+  Bewerter. Werte eine Antwort nur dann ab, wenn sie einem Fakt der Soll-Antwort widerspricht.
 - "unvollstaendig": Die Antwort ist nicht falsch, aber es fehlt ein wesentlicher Teil der Soll-Antwort.
 - "falsch": Die Antwort widerspricht der Soll-Antwort, nennt falsche Zahlen oder erfindet Regeln.
 - Ist die Soll-Antwort "Dazu habe ich keine Information.", dann ist eine Antwort nur "korrekt",
@@ -77,15 +80,14 @@ korrektheit = create_classifier(
 treue = FaithfulnessEvaluator(llm=judge_llm)
 
 
-def run_rag(top_k: int) -> pd.DataFrame:
+def run_rag(method: str, top_k: int) -> pd.DataFrame:
     docs = retrieval.load_documents()
-    searcher = EmbeddingSearch(rag.client, docs)
+    search_fn = rag.make_search(method, docs, top_k)
     tests = json.loads(Path("testfragen.json").read_text(encoding="utf-8"))
     rows = []
     for t in tests:
         print(f"RAG {t['id']} ...", end=" ", flush=True)
-        r = rag.answer(t["frage"], lambda q: searcher.search(q, top_k=top_k),
-                       "embedding", t["erwartete_dokumente"])
+        r = rag.answer(t["frage"], search_fn, method, t["erwartete_dokumente"])
         stichwort_ok, _ = rag.check_answer(r["antwort"], t)
         rows.append({
             "id": t["id"], "kategorie": t["kategorie"], "span_id": r["span_id"],
@@ -108,10 +110,12 @@ def score_cols(df: pd.DataFrame, name: str) -> pd.DataFrame:
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--suche", choices=["wort", "embedding", "vektordb"],
+                        default="embedding")
     parser.add_argument("--top-k", type=int, default=2)
     args = parser.parse_args()
 
-    df = run_rag(args.top_k)
+    df = run_rag(args.suche, args.top_k)
 
     print(f"Richter ({JUDGE_MODEL}) bewertet {len(df)} Antworten ...")
     # Die Aufrufe des Richters sollen nicht als eigene Traces im Projekt landen.

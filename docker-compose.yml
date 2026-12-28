@@ -1,0 +1,22 @@
+# PostgreSQL mit der Erweiterung pgvector – nur für die lokale Entwicklung.
+# Start:  docker compose up -d
+# Stopp:  docker compose down        (Daten bleiben im Volume erhalten)
+# Reset:  docker compose down -v     (löscht auch die Daten)
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag_dev_only   # nur lokal, Port ist nur auf 127.0.0.1 offen
+      POSTGRES_DB: rag
+    ports:
+      - "127.0.0.1:5433:5432"           # 5433, damit es nicht mit einem lokalen Postgres kollidiert
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  pgdata:

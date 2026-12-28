@@ -10,6 +10,7 @@ Start: Terminal 1 `uv run phoenix serve`
        Terminal 2 `uv run python rag.py --suche wort`
                   `uv run python rag.py --suche embedding`
                   `uv run python rag.py --suche embedding --top-k 2`
+                  `uv run python rag.py --suche vektordb --top-k 2`   (vorher: docker compose up -d)
 """
 
 import argparse
@@ -118,6 +119,20 @@ def answer(question: str, search_fn, method: str, expected_docs: list[str]) -> d
                 "span_id": format(root.get_span_context().span_id, "016x")}
 
 
+def make_search(method: str, docs, top_k: int):
+    """Gibt eine Suchfunktion frage -> (treffer, rangliste) für die gewählte Methode zurück."""
+    if method == "wort":
+        return lambda q: retrieval.search(q, docs, top_k=top_k)
+    if method == "embedding":
+        searcher = EmbeddingSearch(client, docs)
+    elif method == "vektordb":
+        from vectordb import VectorDBSearch  # nur importieren, wenn gebraucht (braucht Docker)
+        searcher = VectorDBSearch(client, docs)
+    else:
+        raise ValueError(method)
+    return lambda q: searcher.search(q, top_k=top_k)
+
+
 def check_answer(text: str, test: dict) -> tuple[bool, str]:
     """Einfacher Stichwort-Check.
 
@@ -138,17 +153,14 @@ def check_answer(text: str, test: dict) -> tuple[bool, str]:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suche", choices=["wort", "embedding"], default="embedding")
+    parser.add_argument("--suche", choices=["wort", "embedding", "vektordb"],
+                        default="embedding")
     parser.add_argument("--top-k", type=int, default=1,
                         help="Wie viele Dokumente das LLM bekommt (Standard 1)")
     args = parser.parse_args()
 
     docs = retrieval.load_documents()
-    if args.suche == "wort":
-        search_fn = lambda q: retrieval.search(q, docs, top_k=args.top_k)
-    else:
-        searcher = EmbeddingSearch(client, docs)
-        search_fn = lambda q: searcher.search(q, top_k=args.top_k)
+    search_fn = make_search(args.suche, docs, args.top_k)
 
     tests = json.loads(Path("testfragen.json").read_text(encoding="utf-8"))
 

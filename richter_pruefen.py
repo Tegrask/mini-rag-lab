@@ -17,6 +17,7 @@ STICHWORTE = {
     "r01": [["24"]], "r02": [["verdacht"]], "r03": [["1. klasse"], ["14"]],
     "r04": [["24"]], "r05": [["18"], ["15"]], "r06": [["keine information"]],
     "r07": [["keine information"]], "r08": [["0,30"]],
+    "r09": [["it-support"]], "r10": [["it-support"]],
 }
 
 
