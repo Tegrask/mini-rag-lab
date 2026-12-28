@@ -1,0 +1,11 @@
+[project]
+name = "phoenix-hello"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "arize-phoenix>=23.4.0",
+    "openai>=3.76.1",
+    "openinference-instrumentation-openai>=0.1.81",
+    "python-dotenv>=1.2.5",
+]
