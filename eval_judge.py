@@ -16,6 +16,7 @@ Danach:
 
 Start: uv run python eval_judge.py --suche embedding --top-k 2
        uv run python eval_judge.py --suche vektordb --top-k 2
+       uv run python eval_judge.py --suche vektordb --top-k 2 --rerank 5
 """
 
 import argparse
@@ -80,10 +81,10 @@ korrektheit = create_classifier(
 treue = FaithfulnessEvaluator(llm=judge_llm)
 
 
-def run_rag(method: str, top_k: int) -> pd.DataFrame:
+def run_rag(method: str, top_k: int, rerank: int = 0) -> pd.DataFrame:
     docs = retrieval.load_documents()
-    search_fn = rag.make_search(method, docs, top_k)
-    tests = json.loads(Path("testfragen.json").read_text(encoding="utf-8"))
+    search_fn = rag.make_search(method, docs, top_k, rerank)
+    tests = json.loads(Path("test_questions.json").read_text(encoding="utf-8"))
     rows = []
     for t in tests:
         print(f"RAG {t['id']} ...", end=" ", flush=True)
@@ -93,6 +94,7 @@ def run_rag(method: str, top_k: int) -> pd.DataFrame:
             "id": t["id"], "kategorie": t["kategorie"], "span_id": r["span_id"],
             "input": t["frage"], "output": r["antwort"], "context": r["kontext"],
             "reference": t["erwartete_antwort"], "stichwort_ok": stichwort_ok,
+            "suche_ok": r["suche_korrekt"],  # None bei Fragen ohne Antwort in den Dokumenten
         })
     print()
     return pd.DataFrame(rows)
@@ -113,9 +115,11 @@ def main():
     parser.add_argument("--suche", choices=["wort", "embedding", "vektordb"],
                         default="embedding")
     parser.add_argument("--top-k", type=int, default=2)
+    parser.add_argument("--rerank", type=int, default=0, metavar="N",
+                        help="N Kandidaten holen und mit LLM neu sortieren (0 = aus)")
     args = parser.parse_args()
 
-    df = run_rag(args.suche, args.top_k)
+    df = run_rag(args.suche, args.top_k, args.rerank)
 
     print(f"Richter ({JUDGE_MODEL}) bewertet {len(df)} Antworten ...")
     # Die Aufrufe des Richters sollen nicht als eigene Traces im Projekt landen.
@@ -146,6 +150,9 @@ def main():
               f"{str(r['korrektheit_label']):>14} {str(r['faithfulness_label']):>12}")
     print("-" * 78)
     n = len(res)
+    suche = res["suche_ok"].dropna()
+    print(f"Konfiguration:      suche={args.suche} top_k={args.top_k} rerank={args.rerank}")
+    print(f"Suche korrekt:      {int(suche.sum())}/{len(suche)}")
     print(f"Stichwort-Check OK: {res['stichwort_ok'].sum()}/{n}")
     print(f"Richter korrekt:    {(res['korrektheit_label'] == 'korrekt').sum()}/{n}  "
           f"(Score-Mittel {res['korrektheit_score'].mean():.2f})")
@@ -162,7 +169,7 @@ def main():
               f"Richter: {r['korrektheit_label']}")
         print(f"Begründung: {r['korrektheit_begruendung']}")
 
-    out = Path("eval_ergebnisse.csv")
+    out = Path(f"eval_results_{args.suche}_k{args.top_k}_r{args.rerank}.csv")
     res.drop(columns=["context"]).to_csv(out, index=False, encoding="utf-8")
     print(f"\nAlle Ergebnisse mit Begründungen: {out}")
     print("In Phoenix: Trace öffnen -> Annotations (korrektheit, treue).")

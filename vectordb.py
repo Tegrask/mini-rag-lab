@@ -13,7 +13,7 @@ Qwen3-Embedding ist so trainiert (Matryoshka), dass die ersten N Zahlen schon
 die wichtigste Bedeutung tragen. Nebius liefert über `dimensions=N` direkt
 einen kürzeren Vektor.
 
-Gemessen (vergleich_suche.py, 12 Fragen, top_k=2):
+Gemessen (compare_retrieval.py, 12 Fragen, top_k=2):
 numpy 4096 = 11/12, pgvector 2000 = 10/12, pgvector 1024 = 10/12.
 Der Unterschied ist eine einzige Frage (q06), bei der die drei besten Dokumente
 schon mit 4096 Dimensionen fast gleichauf liegen (0.54 / 0.54 / 0.53). Das ist
@@ -39,7 +39,7 @@ DSN = "postgresql://rag:rag_dev_only@127.0.0.1:5433/rag"
 def schema(table: str, dims: int) -> str:
     return f"""
 CREATE TABLE IF NOT EXISTS {table} (
-    id           text PRIMARY KEY,          -- z. B. '04_it_sicherheit'
+    id           text PRIMARY KEY,          -- z. B. '04_it_security'
     inhalt       text NOT NULL,             -- der Originaltext, den das LLM liest
     inhalt_hash  text NOT NULL,             -- erkennt geänderte Dokumente
     embedding    vector({dims}) NOT NULL,

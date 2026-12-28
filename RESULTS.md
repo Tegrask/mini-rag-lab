@@ -1,6 +1,6 @@
 # Ergebnisse Mini-RAG
 
-Testdatensatz: 15 Fragen (`testfragen.json`), 6 fiktive Firmendokumente.
+Testdatensatz: 15 Fragen (`test_questions.json`), 6 fiktive Firmendokumente.
 LLM: `deepseek-ai/DeepSeek-V4.1-Flash-1017`, Embeddings: `Qwen/Qwen3-Embedding-8B` (beides über Nebius).
 "Suche korrekt" zählt nur die 12 Fragen, deren Antwort in den Dokumenten steht.
 
@@ -37,9 +37,9 @@ Richter: `openai/gpt-oss-120b` (bewusst eine andere Modellfamilie als der Antwor
 
 Richter und Stichwort-Check waren sich bei allen 15 Fragen einig. Das sagt wenig über den Richter aus, weil fast alle Antworten gut waren.
 
-### Den Richter prüfen (`richter_pruefen.py`)
+### Den Richter prüfen (`judge_check.py`)
 
-8 absichtlich konstruierte Antworten mit bekanntem richtigem Urteil (`richter_testfaelle.json`):
+8 absichtlich konstruierte Antworten mit bekanntem richtigem Urteil (`judge_test_cases.json`):
 
 | | richtig erkannt |
 |---|---|
@@ -52,7 +52,7 @@ Einschränkung: 8 Testfälle sind wenig, und ich habe sie selbst geschrieben. F�
 
 ## Lauf 3 – Vektordatenbank (PostgreSQL + pgvector)
 
-### Nur die Suche (`vergleich_suche.py`, 12 Fragen, k=2)
+### Nur die Suche (`compare_retrieval.py`, 12 Fragen, k=2)
 
 | Variante | Suche korrekt |
 |---|---|
@@ -83,6 +83,49 @@ Bei 6 Zeilen nutzt Postgres den HNSW-Index gar nicht (`EXPLAIN` zeigt Seq Scan),
 | Richter `treue` | 15/15 |
 
 Achtung Nicht-Determinismus: In einem Lauf vorher hat `treue` eine fast gleiche q02-Antwort als "unfaithful" eingestuft, hier als "faithful". Einzelne Läufe sind also nicht verlässlich, eigentlich müsste man jede Konfiguration mehrmals laufen lassen.
+
+## Lauf 4 – Reranking
+
+Ablauf: pgvector holt 5 Kandidaten → LLM-Reranker (`Qwen/Qwen3-30B-A3B-Instruct-2507`) bewertet jeden mit 0–10 → die besten 2 gehen ans Antwort-LLM.
+Warum ein LLM statt eines Cross-Encoders: Nebius bietet keine Reranker-Modelle an, lokal bräuchten wir PyTorch.
+
+### Nur die Suche (`compare_retrieval.py`, 12 Fragen, k=2)
+
+| Variante | Suche korrekt | Ø Zeit pro Suche |
+|---|---|---|
+| numpy 4096 | 11/12 | 626 ms |
+| pgvector 2000 | 10/12 | 782 ms |
+| pgvector 1024 | 10/12 | 494 ms |
+| **pgvector 1024 + Rerank 5** | **12/12** | **949 ms** |
+
+- q06 (im Urlaub krank): Vektorsuche Platz 3 (0.53), nach Reranking Platz 1 (10/10).
+- q15 (Quittungen vom Hotel): Vektorsuche Platz 3, nach Reranking Platz 1. Der Reranker versteht Quittung = Beleg.
+- Preis: ca. +450 ms pro Anfrage und ein zusätzlicher LLM-Aufruf. Die Zeiten sind Einzelmessungen über das Netz und schwanken, die meiste Zeit geht für den Embedding-Aufruf bei Nebius drauf, nicht für die Datenbank.
+- Beobachtung: Oft bekommt das zweite Dokument vom Reranker 0 Punkte, ist also irrelevant und landet trotzdem im Prompt. Idee: Dokumente unter einer Mindestpunktzahl weglassen. Das spart Tokens und lenkt das LLM weniger ab.
+
+### Gesamt mit Antwort-LLM und Richter (pgvector 1024, k=2, Rerank 5)
+
+| Bewertung | ohne Reranking (Lauf 3) | mit Reranking |
+|---|---|---|
+| Stichwort-Check | 12/15 | **14/15** |
+| Richter `korrektheit` | 12/15 | **14/15** |
+| Richter `treue` | 15/15 | 15/15 |
+
+Übrig bleibt nur q02 (Mallorca, 3-Tage-Regel). Wie erwartet: Dort findet die Suche das richtige Dokument, das Antwort-LLM übersieht die Regel. Reranking kann das nicht lösen. Ansätze dafür: besserer System-Prompt ("prüfe ALLE Regeln im Kontext"), stärkeres Antwort-Modell, oder ein Prüfschritt nach der Antwort.
+
+## Lauf 5 – Alle Konfigurationen auf dem aktuellen Testdatensatz
+
+Die Läufe 1–4 nutzten teils die alte Soll-Antwort von q02. Für einen fairen Vergleich (README) wurden alle Konfigurationen erneut mit `eval_judge.py` ausgeführt.
+
+| Konfiguration | Suche | Stichwort | Richter `korrektheit` | Richter `treue` |
+|---|---|---|---|---|
+| Wort, k=1 | 5/12 | 7/15 | 7/15 | 14/15 |
+| Embedding 4096, k=1 | 8/12 | 11/15 | 10/15 | 15/15 |
+| Embedding 4096, k=2 | 11/12 | 13/15 | 13/15 | 15/15 |
+| pgvector 1024, k=2 | 10/12 | 12/15 | 12/15 | 14/15 |
+| pgvector 1024, k=2, Rerank 5 | **12/12** | **14/15** | **14/15** | 15/15 |
+
+Einzige Uneinigkeit: q11 bei Embedding k=1. Der Stichwort-Check sagt OK, der Richter "unvollstaendig". Der Richter ist strenger, weil mit nur einem Dokument die Hälfte der Antwort fehlt.
 
 ### Offene Ideen
 - q15: Frage vor der Suche umformulieren lassen (Query Rewriting) oder Hybrid-Suche aus Wort- und Embedding-Suche.

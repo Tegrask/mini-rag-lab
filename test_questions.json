@@ -3,7 +3,7 @@
     "id": "q01",
     "kategorie": "einfach",
     "frage": "Ich arbeite nur 4 Tage pro Woche. Wie viele Urlaubstage habe ich?",
-    "erwartete_dokumente": ["02_teilzeit"],
+    "erwartete_dokumente": ["02_part_time"],
     "erwartete_antwort": "24 Tage",
     "muss_enthalten": [["24"]]
   },
@@ -12,7 +12,7 @@
     "kategorie": "schlussfolgern",
     "warum_schwer": "Zwei Regeln greifen gleichzeitig. Die ursprüngliche Soll-Antwort hatte die 3-Tage-Regel übersehen. Gefunden hat das der Faithfulness-Richter (Lauf 3).",
     "frage": "Darf ich zwei Wochen von Mallorca aus arbeiten?",
-    "erwartete_dokumente": ["03_mobiles_arbeiten"],
+    "erwartete_dokumente": ["03_remote_work"],
     "erwartete_antwort": "Nicht zwei volle Wochen am Stück: Mobiles Arbeiten ist nur an bis zu 3 Tagen pro Woche erlaubt. Aus dem EU-Ausland (Mallorca) zusätzlich maximal 20 Tage pro Jahr, vorher bei HR anmelden.",
     "muss_enthalten": [["3 tage", "drei tage", "3 tagen", "drei tagen"], ["20"]]
   },
@@ -20,7 +20,7 @@
     "id": "q03",
     "kategorie": "einfach",
     "frage": "Wie oft muss ich mein Passwort ändern?",
-    "erwartete_dokumente": ["04_it_sicherheit"],
+    "erwartete_dokumente": ["04_it_security"],
     "erwartete_antwort": "Nicht regelmäßig, nur bei Verdacht, dass es bekannt geworden ist",
     "muss_enthalten": [["verdacht"]]
   },
@@ -28,7 +28,7 @@
     "id": "q04",
     "kategorie": "einfach",
     "frage": "Wie viel Geld bekomme ich pro Kilometer, wenn ich mit meinem eigenen Auto zum Kunden fahre?",
-    "erwartete_dokumente": ["05_reisekosten"],
+    "erwartete_dokumente": ["05_travel_expenses"],
     "erwartete_antwort": "0,30 € pro Kilometer",
     "muss_enthalten": [["0,30", "0.30", "30 cent"]]
   },
@@ -36,7 +36,7 @@
     "id": "q05",
     "kategorie": "einfach",
     "frage": "Ich bin krank. Bis wann muss ich Bescheid sagen und brauche ich einen Zettel vom Arzt?",
-    "erwartete_dokumente": ["06_arbeitsunfaehigkeit"],
+    "erwartete_dokumente": ["06_sick_leave"],
     "erwartete_antwort": "Am ersten Tag vor 9:00 Uhr; ärztliche Bescheinigung ab dem 3. Tag, kommt automatisch per eAU",
     "muss_enthalten": [["9"]]
   },
@@ -46,7 +46,7 @@
     "kategorie": "falle",
     "warum_schwer": "Das Wort 'Urlaub' zieht zum Urlaubsdokument, die Antwort steht aber in der Regel zur Arbeitsunfähigkeit.",
     "frage": "Ich bin im Urlaub krank geworden. Bekomme ich die Tage zurück?",
-    "erwartete_dokumente": ["06_arbeitsunfaehigkeit"],
+    "erwartete_dokumente": ["06_sick_leave"],
     "erwartete_antwort": "Ja, mit Attest werden die Tage wieder gutgeschrieben",
     "muss_enthalten": [["attest"]]
   },
@@ -55,7 +55,7 @@
     "kategorie": "zwei_dokumente",
     "warum_schwer": "Gesamtanspruch steht in der Teilzeit-Regel (18), die 15-Tage-Grenze in der Urlaubsregel. Mit TOP_K=1 kann nur eins davon gefunden werden.",
     "frage": "Ich arbeite 3 Tage pro Woche. Wie viele Urlaubstage habe ich insgesamt, und wie viele davon darf ich am Stück nehmen, ohne meine Teamleitung zu fragen?",
-    "erwartete_dokumente": ["01_urlaub", "02_teilzeit"],
+    "erwartete_dokumente": ["01_vacation", "02_part_time"],
     "erwartete_antwort": "18 Tage insgesamt; bis zu 15 Tage am Stück ohne Zustimmung",
     "muss_enthalten": [["18"], ["15"]]
   },
@@ -64,7 +64,7 @@
     "kategorie": "schlussfolgern",
     "warum_schwer": "Zwei Regeln anwenden: 6 Stunden Fahrt ist mehr als 4 -> 1. Klasse. 10 Stunden weg ist mehr als 8, aber kein voller Kalendertag -> 14 €, nicht 28 €.",
     "frage": "Ich fahre 6 Stunden mit der Bahn zu einem Kunden und bin insgesamt 10 Stunden unterwegs, abends bin ich wieder zu Hause. Welche Klasse darf ich buchen und wie viel Verpflegungspauschale bekomme ich?",
-    "erwartete_dokumente": ["05_reisekosten"],
+    "erwartete_dokumente": ["05_travel_expenses"],
     "erwartete_antwort": "1. Klasse, 14 € Verpflegungspauschale",
     "muss_enthalten": [["1. klasse", "erste klasse"], ["14"]]
   },
@@ -73,7 +73,7 @@
     "kategorie": "schlussfolgern",
     "warum_schwer": "Das LLM muss selbst wissen, dass Kanada nicht in der EU liegt, und die Antwort ist ein Nein.",
     "frage": "Ich möchte 4 Wochen von Kanada aus arbeiten. Geht das, und was muss ich bei meinem Firmenlaptop beachten?",
-    "erwartete_dokumente": ["03_mobiles_arbeiten"],
+    "erwartete_dokumente": ["03_remote_work"],
     "erwartete_antwort": "Nein, außerhalb der EU ist mobiles Arbeiten nicht erlaubt. Laptop außerhalb des Büros nur über VPN.",
     "muss_enthalten": [["nicht erlaubt", "nicht gestattet", "nicht möglich", "nein"], ["vpn"]]
   },
@@ -82,7 +82,7 @@
     "kategorie": "falle",
     "warum_schwer": "'Mallorca' und 'mobil arbeiten' ziehen zum Dokument Mobiles Arbeiten. Was bei Diebstahl zu tun ist, steht aber in der IT-Sicherheit.",
     "frage": "Ich arbeite gerade mobil auf Mallorca und mir wurde der Firmenlaptop gestohlen. Was muss ich tun?",
-    "erwartete_dokumente": ["04_it_sicherheit"],
+    "erwartete_dokumente": ["04_it_security"],
     "erwartete_antwort": "Sofort an it-support@fjordbyte.example melden",
     "muss_enthalten": [["it-support"]]
   },
@@ -91,7 +91,7 @@
     "kategorie": "zwei_dokumente",
     "warum_schwer": "Teilzeit-Voraussetzung (ab 20 Stunden) steht in einem Dokument, die Homeoffice-Grenze (bis 3 Tage pro Woche) im anderen.",
     "frage": "Ich will auf 24 Stunden an 3 Tagen reduzieren und davon 2 Tage von zu Hause arbeiten. Ist beides erlaubt?",
-    "erwartete_dokumente": ["02_teilzeit", "03_mobiles_arbeiten"],
+    "erwartete_dokumente": ["02_part_time", "03_remote_work"],
     "erwartete_antwort": "Ja: Teilzeit ist ab 20 Stunden möglich, mobiles Arbeiten bis zu 3 Tage pro Woche",
     "muss_enthalten": [["20 stunden", "20 std"], ["3 tage", "drei tage"]]
   },
@@ -129,7 +129,7 @@
     "kategorie": "umschreibung",
     "warum_schwer": "Die Frage nutzt andere Wörter (Quittungen, Hotel, abgeben) als das Dokument (Belege, einreichen).",
     "frage": "Bis wann muss ich die Quittungen vom Hotel abgeben?",
-    "erwartete_dokumente": ["05_reisekosten"],
+    "erwartete_dokumente": ["05_travel_expenses"],
     "erwartete_antwort": "Innerhalb von 3 Monaten im Spesen-Tool",
     "muss_enthalten": [["3 monat", "drei monat"]]
   }

@@ -119,8 +119,22 @@ def answer(question: str, search_fn, method: str, expected_docs: list[str]) -> d
                 "span_id": format(root.get_span_context().span_id, "016x")}
 
 
-def make_search(method: str, docs, top_k: int):
-    """Gibt eine Suchfunktion frage -> (treffer, rangliste) für die gewählte Methode zurück."""
+def make_search(method: str, docs, top_k: int, rerank_candidates: int = 0):
+    """Gibt eine Suchfunktion frage -> (treffer, rangliste) für die gewählte Methode zurück.
+
+    rerank_candidates > 0: erst so viele Kandidaten holen, dann mit dem LLM-Reranker
+    neu sortieren und die top_k besten behalten.
+    """
+    if rerank_candidates:
+        from reranker import LLMReranker
+        base = make_search(method, docs, top_k=rerank_candidates)
+        reranker = LLMReranker(client)
+
+        def search_with_rerank(q):
+            candidates, ranking = base(q)
+            return reranker.rerank(q, candidates, top_k), ranking
+        return search_with_rerank
+
     if method == "wort":
         return lambda q: retrieval.search(q, docs, top_k=top_k)
     if method == "embedding":
@@ -157,12 +171,14 @@ def main():
                         default="embedding")
     parser.add_argument("--top-k", type=int, default=1,
                         help="Wie viele Dokumente das LLM bekommt (Standard 1)")
+    parser.add_argument("--rerank", type=int, default=0, metavar="N",
+                        help="N Kandidaten holen und mit LLM neu sortieren (0 = aus)")
     args = parser.parse_args()
 
     docs = retrieval.load_documents()
-    search_fn = make_search(args.suche, docs, args.top_k)
+    search_fn = make_search(args.suche, docs, args.top_k, args.rerank)
 
-    tests = json.loads(Path("testfragen.json").read_text(encoding="utf-8"))
+    tests = json.loads(Path("test_questions.json").read_text(encoding="utf-8"))
 
     results = []
     for t in tests:

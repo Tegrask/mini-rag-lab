@@ -2,9 +2,9 @@
 
 Ein LLM-as-Judge ist selbst ein Modell, das Fehler macht. Bevor wir seinen
 Zahlen vertrauen, testen wir ihn mit Antworten, deren richtiges Urteil wir kennen
-(richter_testfaelle.json), und vergleichen mit dem einfachen Stichwort-Check.
+(judge_test_cases.json), und vergleichen mit dem einfachen Stichwort-Check.
 
-Start: uv run python richter_pruefen.py
+Start: uv run python judge_check.py
 """
 
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from eval_judge import JUDGE_MODEL, korrektheit
 
-# Stichwort-Regeln wie in testfragen.json, für den Vergleich.
+# Stichwort-Regeln wie in test_questions.json, für den Vergleich.
 STICHWORTE = {
     "r01": [["24"]], "r02": [["verdacht"]], "r03": [["1. klasse"], ["14"]],
     "r04": [["24"]], "r05": [["18"], ["15"]], "r06": [["keine information"]],
@@ -28,7 +28,7 @@ def stichwort_label(case: dict) -> str:
 
 
 def main():
-    cases = json.loads(Path("richter_testfaelle.json").read_text(encoding="utf-8"))
+    cases = json.loads(Path("judge_test_cases.json").read_text(encoding="utf-8"))
     richter_treffer = stichwort_treffer = 0
 
     print(f"Richter: {JUDGE_MODEL}\n")

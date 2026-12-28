@@ -15,4 +15,12 @@ wheels/
 embeddings_cache.json
 
 # Ergebnisse einzelner Läufe
-eval_ergebnisse.csv
+eval_results*.csv
+eval_ergebnisse*.csv
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
