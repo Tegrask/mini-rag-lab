@@ -9,6 +9,7 @@
 Start: Terminal 1 `uv run phoenix serve`
        Terminal 2 `uv run python rag.py --suche wort`
                   `uv run python rag.py --suche embedding`
+                  `uv run python rag.py --suche embedding --top-k 2`
 """
 
 import argparse
@@ -36,7 +37,6 @@ import retrieval
 from embeddings import EmbeddingSearch
 
 MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
-TOP_K = 1  # bewusst nur 1 Dokument: Fehler in der Suche werden so sofort sichtbar
 
 client = OpenAI(
     base_url="https://api.tokenfactory.nebius.com/v1/",
@@ -53,7 +53,7 @@ SYSTEM_PROMPT = (
 KIND = SpanAttributes.OPENINFERENCE_SPAN_KIND
 
 
-def answer(question: str, search_fn, method: str, expected_doc: str) -> dict:
+def answer(question: str, search_fn, method: str, expected_docs: list[str]) -> dict:
     with tracer.start_as_current_span("rag_pipeline") as root:
         root.set_attribute(KIND, OpenInferenceSpanKindValues.CHAIN.value)
         root.set_attribute(SpanAttributes.INPUT_VALUE, question)
@@ -92,57 +92,94 @@ def answer(question: str, search_fn, method: str, expected_doc: str) -> dict:
             ],
         )
         text = resp.choices[0].message.content or ""
+        finish_reason = resp.choices[0].finish_reason
+        if not text.strip():
+            # Kommt selten vor (Aussetzer beim Anbieter oder Token-Limit erreicht).
+            # Wird als falsch gewertet, damit es in der Auswertung auffällt.
+            print(f"WARNUNG: leere Antwort (finish_reason={finish_reason})")
 
         retrieved = [h.doc.id for h in hits]
-        hit_ok = expected_doc in retrieved
+        # Suche korrekt = ALLE erwarteten Dokumente wurden gefunden.
+        # Bei Fragen ohne Antwort in den Dokumenten gibt es nichts zu finden -> None.
+        hit_ok = all(d in retrieved for d in expected_docs) if expected_docs else None
         root.set_attribute(SpanAttributes.OUTPUT_VALUE, text)
         root.set_attribute(SpanAttributes.METADATA, json.dumps({
             "suchmethode": method,
-            "erwartetes_dokument": expected_doc,
-            "gefundenes_dokument": retrieved,
+            "erwartete_dokumente": expected_docs,
+            "gefundene_dokumente": retrieved,
             "suche_korrekt": hit_ok,
+            "finish_reason": finish_reason,
+            "antwort_leer": not text.strip(),
         }, ensure_ascii=False))
 
         return {"antwort": text, "gefunden": retrieved, "suche_korrekt": hit_ok,
-                "score": hits[0].score, "ranking": ranking}
+                "ranking": ranking}
+
+
+def check_answer(text: str, test: dict) -> tuple[bool, str]:
+    """Einfacher Stichwort-Check.
+
+    muss_enthalten: Liste von Gruppen. JEDE Gruppe muss erfüllt sein,
+    innerhalb einer Gruppe reicht EINE Schreibweise ("0,30" oder "0.30").
+    darf_nicht_enthalten: findet sich einer dieser Begriffe, ist die Antwort falsch
+    (z. B. erfundenes Wissen aus dem Training statt aus den Dokumenten).
+    """
+    lower = text.lower()
+    for group in test["muss_enthalten"]:
+        if not any(alt.lower() in lower for alt in group):
+            return False, f"fehlt: {' / '.join(group)}"
+    for bad in test.get("darf_nicht_enthalten", []):
+        if bad.lower() in lower:
+            return False, f"enthält verbotenes: {bad}"
+    return True, ""
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--suche", choices=["wort", "embedding"], default="embedding")
+    parser.add_argument("--top-k", type=int, default=1,
+                        help="Wie viele Dokumente das LLM bekommt (Standard 1)")
     args = parser.parse_args()
 
     docs = retrieval.load_documents()
     if args.suche == "wort":
-        search_fn = lambda q: retrieval.search(q, docs, top_k=TOP_K)
+        search_fn = lambda q: retrieval.search(q, docs, top_k=args.top_k)
     else:
         searcher = EmbeddingSearch(client, docs)
-        search_fn = lambda q: searcher.search(q, top_k=TOP_K)
+        search_fn = lambda q: searcher.search(q, top_k=args.top_k)
 
     tests = json.loads(Path("testfragen.json").read_text(encoding="utf-8"))
 
     results = []
     for t in tests:
-        r = answer(t["frage"], search_fn, args.suche, t["erwartetes_dokument"])
-        lower = r["antwort"].lower()
-        r["antwort_korrekt"] = any(k.lower() in lower for k in t["muss_enthalten"])
+        r = answer(t["frage"], search_fn, args.suche, t["erwartete_dokumente"])
+        r["antwort_korrekt"], r["grund"] = check_answer(r["antwort"], t)
         results.append((t, r))
 
+        suche_txt = {True: "OK", False: "FALSCH", None: "n/a"}[r["suche_korrekt"]]
+        antw_txt = "OK" if r["antwort_korrekt"] else f"FALSCH ({r['grund']})"
         top3 = ", ".join(f"{h.doc.id[:2]}={h.score:.3g}" for h in r["ranking"][:3])
-        print(f"\n### {t['frage']}")
-        print(f"Gefunden:  {r['gefunden']}   erwartet: {t['erwartetes_dokument']}")
+        print(f"\n### {t['id']} [{t['kategorie']}] {t['frage']}")
+        print(f"Suche:     {suche_txt:6} gefunden {r['gefunden']}  erwartet {t['erwartete_dokumente']}")
         print(f"Top 3:     {top3}")
-        print(f"Antwort:   {r['antwort'].strip()}")
+        print(f"Antwort:   {antw_txt}")
+        print(f"           {r['antwort'].strip()}")
         print(f"Soll:      {t['erwartete_antwort']}")
 
-    n = len(results)
-    suche = sum(r["suche_korrekt"] for _, r in results)
-    antw = sum(r["antwort_korrekt"] for _, r in results)
-    print("\n" + "=" * 60)
-    print(f"Suchmethode:     {args.suche}")
-    print(f"Suche korrekt:   {suche}/{n} ({suche / n:.0%})")
-    print(f"Antwort korrekt: {antw}/{n} ({antw / n:.0%})   (einfacher Stichwort-Check)")
-    print("=" * 60)
+    print("\n" + "=" * 64)
+    print(f"Suchmethode: {args.suche}   TOP_K: {args.top_k}   Fragen: {len(results)}")
+    print("-" * 64)
+    print(f"{'Kategorie':16} {'Suche':>10} {'Antwort':>10}")
+    categories = list(dict.fromkeys(t["kategorie"] for t, _ in results))
+    for cat in categories + ["GESAMT"]:
+        rows = [r for t, r in results if cat == "GESAMT" or t["kategorie"] == cat]
+        s_rows = [r for r in rows if r["suche_korrekt"] is not None]
+        s = f"{sum(r['suche_korrekt'] for r in s_rows)}/{len(s_rows)}" if s_rows else "n/a"
+        a = f"{sum(r['antwort_korrekt'] for r in rows)}/{len(rows)}"
+        if cat == "GESAMT":
+            print("-" * 64)
+        print(f"{cat:16} {s:>10} {a:>10}")
+    print("=" * 64)
     print("Jetzt http://localhost:6006 -> Projekt 'mini-rag' öffnen.")
 
 
